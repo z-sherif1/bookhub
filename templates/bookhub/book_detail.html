@@ -36,26 +36,20 @@
                     {{ book.title|default:"Unknown Title" }}
                 </h1>
 
+                <!-- Community Rating -->
+                {% if rating_average %}
+                    <p class="book-detail-rating">
+                        <i class="bi bi-star-fill"></i>
+                        <strong>{{ rating_average }}</strong> / 5
+                        <span class="text-muted">({{ rating_count }} ratings on Open Library)</span>
+                    </p>
+                {% endif %}
+
                 <!-- Authors -->
-                {% if book.authors %}
+                {% if author_names %}
                     <p>
                         <strong>Author(s):</strong>
-
-                        {% for author_item in book.authors %}
-                            {% if author_item.author.key %}
-                                <a
-                                    href="https://openlibrary.org{{ author_item.author.key }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    {{ author_item.author.key }}
-                                </a>
-                            {% elif author_item.name %}
-                                {{ author_item.name }}
-                            {% endif %}
-
-                            {% if not forloop.last %}, {% endif %}
-                        {% endfor %}
+                        {{ author_names|join:", " }}
                     </p>
                 {% endif %}
 
@@ -121,7 +115,7 @@
                             data-bs-target="#reviewModal"
                         >
                             <i class="bi bi-star"></i>
-                            Add Review
+                            {% if user_review %}Edit Review{% else %}Add Review{% endif %}
                         </button>
 
                     {% else %}
@@ -134,6 +128,18 @@
                             Login to Interact
                         </a>
 
+                    {% endif %}
+
+                    <!-- Read / Borrow Online -->
+                    {% if read_online_url %}
+                        <a
+                            href="{{ read_online_url }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn btn-outline-success"
+                        >
+                            <i class="bi bi-book"></i> {{ read_online_label }}
+                        </a>
                     {% endif %}
 
                     <!-- View Reviews Button (Available to everyone) -->
@@ -157,9 +163,9 @@
                                 <div class="modal-body">
                                     <label for="statusSelect" class="form-label">Select Status:</label>
                                     <select name="status" id="statusSelect" class="form-select">
-                                        <option value="WANT_TO_READ">Want to Read</option>
-                                        <option value="READING">Reading</option>
-                                        <option value="FINISHED">Finished</option>
+                                        <option value="WANT_TO_READ" {% if current_status == 'WANT_TO_READ' %}selected{% endif %}>Want to Read</option>
+                                        <option value="READING" {% if current_status == 'READING' %}selected{% endif %}>Reading</option>
+                                        <option value="FINISHED" {% if current_status == 'FINISHED' %}selected{% endif %}>Finished</option>
                                     </select>
                                 </div>
                                 <div class="modal-footer">
@@ -184,11 +190,11 @@
                                 <div class="modal-body">
                                     <div class="mb-3">
                                         <label for="ratingInput" class="form-label">Rating (1 to 5):</label>
-                                        <input type="number" name="rating" id="ratingInput" class="form-control" min="1" max="5" required value="5">
+                                        <input type="number" name="rating" id="ratingInput" class="form-control" min="1" max="5" required value="{{ user_review.rating|default:5 }}">
                                     </div>
                                     <div class="mb-3">
                                         <label for="commentInput" class="form-label">Comment:</label>
-                                        <textarea name="comment" id="commentInput" class="form-control" rows="3"></textarea>
+                                        <textarea name="comment" id="commentInput" class="form-control" rows="3">{{ user_review.comment }}</textarea>
                                     </div>
                                 </div>
                                 <div class="modal-footer">
@@ -218,6 +224,84 @@
             </div>
 
         </div>
+
+        <!-- More by the same author -->
+        {% if more_by_author %}
+            <hr class="my-5">
+            <h3 class="mb-3">More by {{ author_names.0 }}</h3>
+            <div class="books-container">
+                {% for more_book in more_by_author %}
+                    <div class="book-card">
+
+                        <div class="book-cover">
+                            {% if more_book.cover_i %}
+                                <img
+                                    src="https://covers.openlibrary.org/b/id/{{ more_book.cover_i }}-M.jpg"
+                                    alt="Cover of {{ more_book.title }}"
+                                    loading="lazy"
+                                >
+                            {% else %}
+                                <div class="book-cover-placeholder">
+                                    <i class="bi bi-book"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="book-info">
+                            <h5 class="book-title"><a href="{% url 'book_detail' more_book.key|cut:'/works/' %}" class='book-title-linkb'>{{ more_book.title }}</a></h5>
+
+                            <p class="book-author">
+                                {{ more_book.author_name|join:", "|default:"Unknown author" }}
+                            </p>
+
+                            <p class="book-year">
+                                {{ more_book.first_publish_year|default:"Year unknown" }}
+                            </p>
+                        </div>
+
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Similar books -->
+        {% if similar_books %}
+            <hr class="my-5">
+            <h3 class="mb-3">Similar books</h3>
+            <div class="books-container">
+                {% for similar in similar_books %}
+                    <div class="book-card">
+
+                        <div class="book-cover">
+                            {% if similar.cover_i %}
+                                <img
+                                    src="https://covers.openlibrary.org/b/id/{{ similar.cover_i }}-M.jpg"
+                                    alt="Cover of {{ similar.title }}"
+                                    loading="lazy"
+                                >
+                            {% else %}
+                                <div class="book-cover-placeholder">
+                                    <i class="bi bi-book"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="book-info">
+                            <h5 class="book-title"><a href="{% url 'book_detail' similar.key|cut:'/works/' %}" class='book-title-linkb'>{{ similar.title }}</a></h5>
+
+                            <p class="book-author">
+                                {{ similar.author_name|join:", "|default:"Unknown author" }}
+                            </p>
+
+                            <p class="book-year">
+                                {{ similar.first_publish_year|default:"Year unknown" }}
+                            </p>
+                        </div>
+
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
 
     {% else %}
 

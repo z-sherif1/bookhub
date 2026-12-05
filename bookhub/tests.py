@@ -1,7 +1,9 @@
+import time
 from unittest.mock import patch
 
 import requests
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -47,12 +49,36 @@ class FakeResponse:
         return self._data
 
 
+def key_doc():
+    # what the search api answers for q=key:/works/... (the book page uses it)
+    doc = search_doc(key=f"/works/{WORK_ID}", title="The Hobbit")
+    doc["author_name"] = ["J.R.R. Tolkien"]
+    doc["ratings_average"] = 4.296875
+    doc["ratings_count"] = 512
+    doc["ebook_access"] = "public"
+    return doc
+
+
 def make_fake_get(search=None, ratings=None, fail=False):
     # builds a fake requests.get that answers by url
     def fake_get(url, params=None, headers=None, timeout=None):
         if fail:
             raise requests.ConnectionError("no internet")
+        params = params or {}
         if "search.json" in url:
+            q = params.get("q", "")
+            if q.startswith("key:"):
+                return FakeResponse({"numFound": 1, "docs": [key_doc()]})
+            if q.startswith("subject:"):
+                return FakeResponse({
+                    "numFound": 1,
+                    "docs": [search_doc("/works/OL99998W", "Similar Book")],
+                })
+            if params.get("author"):
+                return FakeResponse({
+                    "numFound": 1,
+                    "docs": [search_doc("/works/OL99997W", "Other Book")],
+                })
             return FakeResponse(search if search is not None else {"numFound": 0, "docs": []})
         if url.endswith("/ratings.json"):
             return FakeResponse(ratings if ratings is not None else {"summary": {}})
@@ -114,14 +140,12 @@ class SearchViewTests(TestCase):
 class BookDetailViewTests(TestCase):
 
     def setUp(self):
+        cache.clear()
         self.user = User.objects.create_user(username="zeyad", password="testpass123")
 
     @patch("bookhub.views.requests.get")
     def test_detail_shows_rating_authors_and_read_link(self, mock_get):
-        mock_get.side_effect = make_fake_get(
-            search={"numFound": 1, "docs": [search_doc()]},
-            ratings={"summary": {"average": 4.296875, "count": 512}},
-        )
+        mock_get.side_effect = make_fake_get()
         response = self.client.get(reverse("book_detail", args=[WORK_ID]))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["rating_average"], 4.3)
@@ -186,14 +210,20 @@ class SaveBookTests(TestCase):
 
     @patch("bookhub.views.requests.get")
     def test_add_favorite_backfills_missing_authors(self, mock_get):
-        mock_get.side_effect = make_fake_get()
+        # a row saved before authors were stored gets them on the next save,
+        # from the book data the page posts, without calling openlibrary
+        mock_get.side_effect = AssertionError("the save must not call openlibrary")
         book = Book.objects.create(
             open_library_id=f"/works/{WORK_ID}",
             title="The Hobbit",
             authors="",
             cover_image_url="",
         )
-        self.client.post(reverse("add_favorite", args=[WORK_ID]))
+        self.client.post(reverse("add_favorite", args=[WORK_ID]), {
+            "title": "The Hobbit",
+            "authors": "J.R.R. Tolkien",
+            "cover_image_url": "https://covers.openlibrary.org/b/id/12345-L.jpg",
+        })
         book.refresh_from_db()
         self.assertEqual(book.authors, "J.R.R. Tolkien")
         self.assertTrue(book.cover_image_url)
@@ -272,3 +302,159 @@ class ReviewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "top")
         self.assertContains(response, "Rating: 5/5")
+
+class SaveNeverWaitsOnApiTests(TestCase):
+    # the save buttons must not call openlibrary at all. the book page posts
+    # the book data with the form, so saving works even when openlibrary is
+    # slow or down (it used to hang the site)
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(username="zeyad", password="testpass123")
+        self.client.login(username="zeyad", password="testpass123")
+
+    def book_form_data(self, **extra):
+        data = {
+            "title": "The Hobbit",
+            "authors": "J.R.R. Tolkien",
+            "description": "A hobbit goes on an adventure.",
+            "published_date": "1937",
+            "cover_image_url": "https://covers.openlibrary.org/b/id/12345-L.jpg",
+        }
+        data.update(extra)
+        return data
+
+    @patch("bookhub.views.requests.get")
+    def test_reading_list_save_does_not_call_the_api(self, mock_get):
+        mock_get.side_effect = AssertionError("the save must not call openlibrary")
+        start = time.monotonic()
+        response = self.client.post(
+            reverse("update_reading_list", args=[WORK_ID]),
+            self.book_form_data(status="READING"),
+        )
+        self.assertLess(time.monotonic() - start, 1)
+        self.assertEqual(response.status_code, 302)
+
+        item = ReadingListItem.objects.get(user=self.user)
+        self.assertEqual(item.status, "READING")
+        self.assertEqual(item.book.title, "The Hobbit")
+        self.assertEqual(item.book.authors, "J.R.R. Tolkien")
+        self.assertEqual(item.book.published_date, "1937")
+        self.assertTrue(item.book.cover_image_url.endswith("-L.jpg"))
+
+    @patch("bookhub.views.requests.get")
+    def test_favorite_save_does_not_call_the_api(self, mock_get):
+        mock_get.side_effect = AssertionError("the save must not call openlibrary")
+        start = time.monotonic()
+        response = self.client.post(
+            reverse("add_favorite", args=[WORK_ID]),
+            self.book_form_data(),
+        )
+        self.assertLess(time.monotonic() - start, 1)
+        self.assertEqual(response.status_code, 302)
+
+        book = Book.objects.get(open_library_id=f"/works/{WORK_ID}")
+        self.assertEqual(book.authors, "J.R.R. Tolkien")
+        self.assertTrue(Favorite.objects.filter(user=self.user, book=book).exists())
+
+    @patch("bookhub.views.requests.get")
+    def test_review_save_does_not_call_the_api(self, mock_get):
+        mock_get.side_effect = AssertionError("the save must not call openlibrary")
+        start = time.monotonic()
+        response = self.client.post(
+            reverse("add_review", args=[WORK_ID]),
+            self.book_form_data(rating="4", comment="nice"),
+        )
+        self.assertLess(time.monotonic() - start, 1)
+        self.assertEqual(response.status_code, 302)
+
+        review = Review.objects.get(user=self.user)
+        self.assertEqual(review.rating, 4)
+        self.assertEqual(review.book.authors, "J.R.R. Tolkien")
+
+    @patch("bookhub.views.requests.get")
+    def test_save_on_a_saved_book_does_not_call_the_api(self, mock_get):
+        book = Book.objects.create(
+            open_library_id=f"/works/{WORK_ID}",
+            title="The Hobbit",
+            authors="",
+        )
+        mock_get.side_effect = AssertionError("the save must not call openlibrary")
+        self.client.post(
+            reverse("update_reading_list", args=[WORK_ID]),
+            {"status": "READING"},
+        )
+        self.assertTrue(ReadingListItem.objects.filter(user=self.user, book=book).exists())
+
+    @patch("bookhub.views.requests.get")
+    def test_save_without_book_data_asks_the_api_with_a_short_timeout(self, mock_get):
+        # an old form or a direct post: openlibrary is asked once, but with
+        # our timeout, so it can never hang the request
+        mock_get.side_effect = make_fake_get()
+        self.client.post(
+            reverse("update_reading_list", args=[WORK_ID]),
+            {"status": "READING"},
+        )
+        self.assertTrue(mock_get.called)
+        for call in mock_get.call_args_list:
+            self.assertTrue(call.kwargs.get("timeout"))
+            self.assertLessEqual(call.kwargs["timeout"], 8)
+
+
+class SlowApiTests(TestCase):
+    # a slow or dead openlibrary must make the book page thinner, never hang it
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(username="zeyad", password="testpass123")
+        self.client.login(username="zeyad", password="testpass123")
+
+    @patch("bookhub.views.requests.get")
+    def test_book_page_skips_related_books_when_the_api_is_slow(self, mock_get):
+        def fake_get(url, params=None, headers=None, timeout=None):
+            params = params or {}
+            if "search.json" in url and params.get("q", "").startswith("key:"):
+                time.sleep(0.05)
+                raise requests.ReadTimeout("read timeout")
+            if "/works/" in url:
+                return FakeResponse(work_data())
+            time.sleep(0.05)
+            raise requests.ReadTimeout("read timeout")
+
+        mock_get.side_effect = fake_get
+
+        start = time.monotonic()
+        response = self.client.get(reverse("book_detail", args=[WORK_ID]))
+        elapsed = time.monotonic() - start
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "The Hobbit")
+        self.assertLess(elapsed, 2)
+        self.assertEqual(response.context["similar_books"], [])
+        self.assertEqual(response.context["more_by_author"], [])
+        self.assertEqual(response.context["rating_average"], None)
+
+        # the failing search call means we never ask for the related books
+        queries = [
+            (call.kwargs.get("params") or {}).get("q", "")
+            for call in mock_get.call_args_list
+        ]
+        self.assertFalse([q for q in queries if q.startswith("subject:")])
+
+    @patch("bookhub.views.requests.get")
+    def test_book_page_is_cached(self, mock_get):
+        mock_get.side_effect = make_fake_get()
+
+        self.client.get(reverse("book_detail", args=[WORK_ID]))
+        calls_after_first_load = mock_get.call_count
+        self.client.get(reverse("book_detail", args=[WORK_ID]))
+
+        self.assertEqual(mock_get.call_count, calls_after_first_load)
+
+    @patch("bookhub.views.requests.get")
+    def test_book_page_posts_the_book_data_with_the_forms(self, mock_get):
+        mock_get.side_effect = make_fake_get()
+        response = self.client.get(reverse("book_detail", args=[WORK_ID]))
+        self.assertContains(response, 'name="authors" value="J.R.R. Tolkien"')
+        self.assertContains(response, 'name="published_date" value="1937"')
+        self.assertContains(response, "A hobbit goes on an adventure.")

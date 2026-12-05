@@ -666,6 +666,47 @@ input:focus-visible {
     color: #9ca3af;
 }
 
+/* Book Rating on Cards */
+.book-rating {
+    font-size: 13px;
+    color: #f59e0b;
+    margin-top: 4px;
+}
+
+.book-rating-count {
+    color: #9ca3af;
+}
+
+/* Rating on the Detail Page */
+.book-detail-rating {
+    font-size: 17px;
+    color: #f59e0b;
+}
+
+/* Search Filters */
+.search-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin-bottom: 24px;
+}
+
+.search-filter-item .form-label {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.search-filter-item .form-control,
+.search-filter-item .form-select {
+    min-width: 120px;
+}
+
+/* Pagination under the search results */
+.books-pagination {
+    margin-top: 30px;
+}
+
 /* Responsive Design */
 @media (max-width: 1200px) {
     .books-container {

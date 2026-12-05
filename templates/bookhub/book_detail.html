@@ -37,7 +37,9 @@
                 </h1>
 
                 <!-- Authors -->
-                {% if book.authors %}
+                {% if author_names %}
+                    <p><strong>Author(s):</strong> {{ author_names }}</p>
+                {% elif book.authors %}
                     <p>
                         <strong>Author(s):</strong>
 
@@ -93,6 +95,7 @@
                             action="{% url 'add_favorite' book.key|cut:'/works/'|cut:'/' %}"
                         >
                             {% csrf_token %}
+                            <input type="hidden" name="authors" value="{{ author_names }}">
                             <button
                                 type="submit"
                                 class="btn btn-outline-danger"
@@ -137,7 +140,7 @@
                     {% endif %}
 
                     <!-- View Reviews Button (Available to everyone) -->
-                    <a href="{% url 'book_reviews' book.key|cut:'/works/'|cut:'/' %}" class="btn btn-outline-info">
+                    <a href="{% url 'book_reviews' book.key|cut:'/works/'|cut:'/' %}?title={{ book.title|urlencode }}&authors={{ author_names|urlencode }}" class="btn btn-outline-info">
                         <i class="bi bi-chat-left-text"></i> View Reviews
                     </a>
 
@@ -150,6 +153,7 @@
                         <div class="modal-content">
                             <form method="post" action="{% url 'update_reading_list' book.key|cut:'/works/'|cut:'/' %}">
                                 {% csrf_token %}
+                                <input type="hidden" name="authors" value="{{ author_names }}">
                                 <div class="modal-header">
                                     <h5 class="modal-title">Manage Reading List</h5>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -177,6 +181,7 @@
                         <div class="modal-content">
                             <form method="post" action="{% url 'add_review' book.key|cut:'/works/'|cut:'/' %}">
                                 {% csrf_token %}
+                                <input type="hidden" name="authors" value="{{ author_names }}">
                                 <div class="modal-header">
                                     <h5 class="modal-title">Write a Review</h5>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

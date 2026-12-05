@@ -5,9 +5,13 @@ A Django web app for searching books and keeping your own lists. Book data comes
 ## Features
 - Sign up, log in, log out, profile with picture and bio
 - Search books through Open Library and view details
+- Search pagination, sorting (top rated, newest, oldest) and a publish year filter
+- Community rating from Open Library on search results and the book page
+- Read or borrow link on the book page when the book is available online
+- Similar books and more books by the same author on the book page
 - Favorites
-- Reading list with a status per book
-- Ratings and reviews per book
+- Reading list with a status per book (the book page shows your saved status)
+- Ratings and reviews per book (reviews page works even before anyone saved the book)
 - JSON endpoints under `/api/` for favorites, reading list, reviews and accounts (signup, login, logout, profile)
 - Django admin
 
@@ -34,6 +38,13 @@ python manage.py runserver
 ```
 
 The repo has no requirements file, so the packages above are installed by hand.
+
+## Tests
+The tests mock the Open Library API and run on sqlite, so no database setup is needed:
+
+```bash
+python manage.py test --settings=config.test_settings
+```
 
 ## Notes
 Development project. Keep database credentials and `SECRET_KEY` out of the repo (use environment variables) before sharing or deploying.

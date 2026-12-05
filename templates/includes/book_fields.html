@@ -1,0 +1,6 @@
+{# the book data the page already has, so saving does not call openlibrary again #}
+<input type="hidden" name="title" value="{{ book.title }}">
+<input type="hidden" name="authors" value="{{ author_names|join:", " }}">
+<input type="hidden" name="description" value="{{ description }}">
+<input type="hidden" name="published_date" value="{{ book.first_publish_date }}">
+<input type="hidden" name="cover_image_url" value="{% if book.covers %}https://covers.openlibrary.org/b/id/{{ book.covers.0 }}-L.jpg{% endif %}">

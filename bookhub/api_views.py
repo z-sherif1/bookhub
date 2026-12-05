@@ -99,10 +99,10 @@ def api_add_review(request, book_id):
         open_library_id=book_key,
         defaults={
             'title': request.data.get('title', 'Unknown Title'),
-            'authors': '',
-            'description': '',
-            'published_date': '',
-            'cover_image_url': ''
+            'authors': request.data.get('authors', ''),
+            'description': request.data.get('description', ''),
+            'published_date': request.data.get('published_date', ''),
+            'cover_image_url': request.data.get('cover_image_url', '')
         }
     )
     
@@ -111,6 +111,13 @@ def api_add_review(request, book_id):
 
     if not rating:
         return Response({'error': 'Rating is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        rating = int(rating)
+    except (TypeError, ValueError):
+        return Response({'error': 'Rating must be a number between 1 and 5'}, status=status.HTTP_400_BAD_REQUEST)
+    if rating < 1 or rating > 5:
+        return Response({'error': 'Rating must be a number between 1 and 5'}, status=status.HTTP_400_BAD_REQUEST)
 
     review, created = Review.objects.update_or_create(
         user=request.user,

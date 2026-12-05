@@ -1,19 +1,27 @@
 /* ========================================
    BookHub — Global Design System
+   Palette: Cloud Grey / Jet Black / Electric Violet
 ======================================== */
 
 :root {
-    --bh-navy: #172b3a;
-    --bh-navy-light: #233f51;
-    --bh-cream: #faf8f2;
+    /* نفس أسماء المتغيرات القديمة عشان أي كود تاني يفضل شغال */
+    --bh-navy: #0c0c0e;            /* jet black */
+    --bh-navy-light: #1c1c21;      /* jet black فاتح شوية */
+    --bh-cream: #eceef2;           /* cloud grey (الخلفية) */
     --bh-white: #ffffff;
-    --bh-gold: #d5a85b;
-    --bh-gold-dark: #b98a3e;
-    --bh-text: #283746;
-    --bh-muted: #78838b;
-    --bh-border: #e8e5dc;
-    --bh-shadow: 0 8px 28px rgba(23, 43, 58, 0.07);
+    --bh-gold: #8b3dff;            /* electric violet */
+    --bh-gold-dark: #6d28d9;       /* violet أغمق */
+    --bh-text: #1f2024;
+    --bh-muted: #6b7078;
+    --bh-border: #dcdfe5;
+    --bh-shadow: 0 12px 34px rgba(12, 12, 14, 0.10);
     --bh-radius: 14px;
+
+    /* متغيرات إضافية */
+    --bh-violet-soft: rgba(139, 61, 255, 0.12);
+    --bh-violet-glow: rgba(139, 61, 255, 0.35);
+    --bh-cloud-2: #f6f7f9;
+    --bh-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -28,8 +36,9 @@ body {
     margin: 0;
     background: var(--bh-cream);
     color: var(--bh-text);
-    font-family: "DM Sans", sans-serif;
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -43,33 +52,100 @@ input {
 
 ::selection {
     background: var(--bh-gold);
-    color: var(--bh-navy);
+    color: #ffffff;
 }
 
-/* Announcement */
+/* ========================================
+   Keyframes
+======================================== */
+
+@keyframes bh-fade-down {
+    from { opacity: 0; transform: translateY(-14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bh-fade-up {
+    from { opacity: 0; transform: translateY(26px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bh-pop {
+    0%   { transform: scale(0.9); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes bh-pulse-ring {
+    0%   { box-shadow: 0 0 0 0 var(--bh-violet-glow); }
+    70%  { box-shadow: 0 0 0 10px rgba(139, 61, 255, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(139, 61, 255, 0); }
+}
+
+@keyframes bh-shimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+@keyframes bh-float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+}
+
+/* ========================================
+   Announcement
+======================================== */
 
 .announcement-bar {
-    padding: 8px 12px;
-    background: var(--bh-navy);
-    color: #e9e9e4;
+    position: relative;
+    padding: 9px 12px;
+    background: linear-gradient(90deg, #0c0c0e 0%, #1c1c21 50%, #0c0c0e 100%);
+    color: #d9dbe0;
     font-size: 0.78rem;
-    letter-spacing: 0.25px;
+    letter-spacing: 0.3px;
+    overflow: hidden;
+    animation: bh-fade-down 0.6s var(--bh-ease) both;
+}
+
+.announcement-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        rgba(139, 61, 255, 0.25) 50%,
+        transparent 70%
+    );
+    background-size: 200% 100%;
+    animation: bh-shimmer 5s linear infinite;
+    pointer-events: none;
 }
 
 .announcement-bar i,
 .announcement-highlight {
-    color: var(--bh-gold);
+    color: #b388ff;
 }
 
-/* Navbar */
+/* ========================================
+   Navbar
+======================================== */
 
 .bookhub-navbar {
     min-height: 82px;
-    background: rgba(255, 255, 255, 0.97);
+    background: rgba(255, 255, 255, 0.88);
     border-bottom: 1px solid var(--bh-border);
-    box-shadow: 0 3px 18px rgba(23, 43, 58, 0.035);
-    backdrop-filter: blur(14px);
+    box-shadow: 0 2px 14px rgba(12, 12, 14, 0.04);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
     z-index: 1000;
+    transition: min-height 0.3s var(--bh-ease), box-shadow 0.3s ease, background 0.3s ease;
+    animation: bh-fade-down 0.7s var(--bh-ease) 0.1s both;
+}
+
+/* بتتضاف بالـ JS لما تعمل scroll */
+.bookhub-navbar.is-scrolled {
+    min-height: 68px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 8px 28px rgba(12, 12, 14, 0.09);
 }
 
 .bookhub-brand {
@@ -80,10 +156,11 @@ input {
     font-size: 1.55rem;
     font-weight: 700;
     letter-spacing: -1px;
+    transition: color 0.2s ease;
 }
 
 .bookhub-brand:hover {
-    color: var(--bh-navy-light);
+    color: var(--bh-gold-dark);
 }
 
 .brand-icon {
@@ -93,12 +170,20 @@ input {
     height: 43px;
     border-radius: 13px;
     background: var(--bh-navy);
-    color: var(--bh-gold);
+    color: #ffffff;
     font-size: 1.3rem;
+    box-shadow: 0 6px 16px rgba(12, 12, 14, 0.25);
+    transition: transform 0.4s var(--bh-ease), background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.bookhub-brand:hover .brand-icon {
+    background: var(--bh-gold);
+    transform: rotate(-8deg) scale(1.06);
+    box-shadow: 0 8px 22px var(--bh-violet-glow);
 }
 
 .brand-highlight {
-    color: var(--bh-gold-dark);
+    color: var(--bh-gold);
 }
 
 .bookhub-navbar .navbar-nav {
@@ -106,18 +191,39 @@ input {
 }
 
 .bookhub-navbar .nav-link {
+    position: relative;
     padding: 10px 12px !important;
-    color: #596570;
+    color: #50545c;
     font-size: 0.9rem;
     font-weight: 600;
     border-radius: 9px;
     transition: color 0.2s ease, background 0.2s ease;
 }
 
+/* خط بنفسجي بيتمدد تحت اللينك */
+.bookhub-navbar .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--bh-gold);
+    transform: translateX(-50%);
+    transition: width 0.3s var(--bh-ease);
+}
+
 .bookhub-navbar .nav-link:hover,
 .bookhub-navbar .nav-link:focus {
-    background: #f4f1e8;
+    background: var(--bh-cream);
     color: var(--bh-navy);
+}
+
+.bookhub-navbar .nav-link:hover::after,
+.bookhub-navbar .nav-link:focus::after,
+.bookhub-navbar .nav-link.active::after {
+    width: 55%;
 }
 
 .bookhub-navbar .navbar-toggler {
@@ -130,13 +236,15 @@ input {
     align-items: center;
     gap: 9px;
     padding: 8px 12px;
-    background: #f7f6f1;
+    background: var(--bh-cream);
     border: 1px solid var(--bh-border);
     border-radius: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease;
 }
 
 .navbar-search i {
     color: var(--bh-muted);
+    transition: color 0.2s ease;
 }
 
 .navbar-search input {
@@ -147,11 +255,21 @@ input {
     background: transparent;
     color: var(--bh-text);
     font-size: 0.85rem;
+    transition: width 0.35s var(--bh-ease);
 }
 
 .navbar-search:focus-within {
+    background: #ffffff;
     border-color: var(--bh-gold);
-    box-shadow: 0 0 0 3px rgba(213, 168, 91, 0.13);
+    box-shadow: 0 0 0 4px var(--bh-violet-soft);
+}
+
+.navbar-search:focus-within i {
+    color: var(--bh-gold);
+}
+
+.navbar-search:focus-within input {
+    width: 190px;
 }
 
 .profile-menu-btn {
@@ -166,12 +284,14 @@ input {
     color: var(--bh-navy);
     font-weight: 600;
     font-size: 0.88rem;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
 
 .profile-menu-btn:hover,
 .profile-menu-btn:focus {
     border-color: var(--bh-gold);
-    background: #fcfaf5;
+    background: var(--bh-cloud-2);
+    transform: translateY(-1px);
 }
 
 .profile-avatar {
@@ -181,7 +301,12 @@ input {
     height: 29px;
     border-radius: 50%;
     background: var(--bh-navy);
-    color: var(--bh-gold);
+    color: #ffffff;
+    transition: background 0.25s ease;
+}
+
+.profile-menu-btn:hover .profile-avatar {
+    background: var(--bh-gold);
 }
 
 .login-btn {
@@ -190,30 +315,38 @@ input {
     border-radius: 10px;
     color: var(--bh-navy);
     font-weight: 600;
+    transition: all 0.25s ease;
 }
 
 .login-btn:hover {
-    background: #f5f2e9;
+    background: var(--bh-cream);
+    border-color: var(--bh-gold);
     color: var(--bh-navy);
 }
 
 .signup-btn {
+    position: relative;
+    overflow: hidden;
     padding: 10px 17px;
     border: 1px solid var(--bh-navy);
     border-radius: 10px;
     background: var(--bh-navy);
     color: white;
     font-weight: 600;
-    transition: all 0.2s ease;
+    transition: all 0.25s ease;
 }
 
 .signup-btn:hover {
-    background: var(--bh-navy-light);
-    color: var(--bh-gold);
-    transform: translateY(-1px);
+    background: var(--bh-gold);
+    border-color: var(--bh-gold);
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px var(--bh-violet-glow);
 }
 
-/* Dropdowns */
+/* ========================================
+   Dropdowns
+======================================== */
 
 .bookhub-dropdown {
     min-width: 220px;
@@ -222,6 +355,11 @@ input {
     border-radius: 13px;
     background: white;
     box-shadow: var(--bh-shadow);
+}
+
+.bookhub-dropdown.show {
+    animation: bh-pop 0.22s var(--bh-ease) both;
+    transform-origin: top right;
 }
 
 .bookhub-dropdown .dropdown-header {
@@ -243,8 +381,9 @@ input {
 
 .bookhub-dropdown .dropdown-item:hover,
 .bookhub-dropdown .dropdown-item:focus {
-    background: #f5f2e9;
-    color: var(--bh-navy);
+    background: var(--bh-violet-soft);
+    color: var(--bh-gold-dark);
+    padding-left: 16px;
 }
 
 .bookhub-dropdown .dropdown-divider {
@@ -257,13 +396,17 @@ input {
 }
 
 .logout-item:hover {
-    color: #b42318 !important;
+    color: #d92d20 !important;
+    background: #fdecea !important;
 }
 
-/* Main Content */
+/* ========================================
+   Main Content
+======================================== */
 
 .main-content {
     min-height: 60vh;
+    animation: bh-fade-up 0.7s var(--bh-ease) 0.15s both;
 }
 
 .messages-container {
@@ -273,10 +416,13 @@ input {
 .bookhub-alert {
     border: none;
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(23, 43, 58, 0.04);
+    box-shadow: 0 6px 20px rgba(12, 12, 14, 0.06);
+    animation: bh-fade-down 0.5s var(--bh-ease) both;
 }
 
-/* Shared typography */
+/* ========================================
+   Shared typography
+======================================== */
 
 h1,
 h2,
@@ -285,13 +431,15 @@ h4,
 h5,
 h6,
 .heading-serif {
-    font-family: "Playfair Display", Georgia, serif;
+    font-family: "DM Sans", system-ui, sans-serif;
     color: var(--bh-navy);
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
 }
 
 .section-eyebrow {
-    color: var(--bh-gold-dark);
+    color: var(--bh-gold);
     font-size: 0.76rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -308,9 +456,13 @@ h6,
     max-width: 600px;
 }
 
-/* Shared buttons */
+/* ========================================
+   Shared buttons
+======================================== */
 
 .btn-bookhub {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -321,14 +473,20 @@ h6,
     background: var(--bh-navy);
     color: white;
     font-weight: 600;
-    transition: all 0.2s ease;
+    cursor: pointer;
+    transition: all 0.25s var(--bh-ease);
 }
 
 .btn-bookhub:hover {
-    border-color: var(--bh-navy-light);
-    background: var(--bh-navy-light);
-    color: var(--bh-gold);
+    border-color: var(--bh-gold);
+    background: var(--bh-gold);
+    color: #ffffff;
     transform: translateY(-2px);
+    box-shadow: 0 12px 26px var(--bh-violet-glow);
+}
+
+.btn-bookhub:active {
+    transform: translateY(0) scale(0.98);
 }
 
 .btn-bookhub-outline {
@@ -337,15 +495,32 @@ h6,
     background: white;
     color: var(--bh-navy);
     font-weight: 600;
+    transition: all 0.25s ease;
 }
 
 .btn-bookhub-outline:hover {
     border-color: var(--bh-gold);
-    background: #fcfaf5;
-    color: var(--bh-navy);
+    background: var(--bh-violet-soft);
+    color: var(--bh-gold-dark);
 }
 
-/* Shared cards */
+/* تأثير الـ ripple (بيتضاف بالـ JS) */
+.bh-ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+    transform: scale(0);
+    animation: bh-ripple-anim 0.6s linear;
+    pointer-events: none;
+}
+
+@keyframes bh-ripple-anim {
+    to { transform: scale(4); opacity: 0; }
+}
+
+/* ========================================
+   Shared cards
+======================================== */
 
 .bookhub-card {
     height: 100%;
@@ -353,12 +528,13 @@ h6,
     border: 1px solid var(--bh-border);
     border-radius: var(--bh-radius);
     background: white;
-    box-shadow: 0 3px 12px rgba(23, 43, 58, 0.025);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    box-shadow: 0 3px 12px rgba(12, 12, 14, 0.04);
+    transition: transform 0.35s var(--bh-ease), box-shadow 0.35s ease, border-color 0.3s ease;
 }
 
 .bookhub-card:hover {
-    transform: translateY(-5px);
+    transform: translateY(-6px);
+    border-color: rgba(139, 61, 255, 0.45);
     box-shadow: var(--bh-shadow);
 }
 
@@ -370,13 +546,94 @@ h6,
     color: var(--bh-muted);
 }
 
-/* Footer */
+/* ========================================
+   Forms + Password toggle
+======================================== */
+
+.form-control,
+.form-select {
+    border: 1px solid var(--bh-border);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--bh-text);
+    transition: border-color 0.2s ease, box-shadow 0.25s ease;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--bh-gold);
+    box-shadow: 0 0 0 4px var(--bh-violet-soft);
+    background: #ffffff;
+    color: var(--bh-text);
+}
+
+.password-wrapper {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 48px !important;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--bh-muted);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+.password-toggle:hover {
+    background: var(--bh-violet-soft);
+    color: var(--bh-gold-dark);
+}
+
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+}
+
+.password-toggle .icon-eye-off {
+    display: none;
+}
+
+.password-toggle.is-visible .icon-eye {
+    display: none;
+}
+
+.password-toggle.is-visible .icon-eye-off {
+    display: block;
+    animation: bh-pop 0.25s var(--bh-ease) both;
+}
+
+.password-toggle.is-visible {
+    color: var(--bh-gold);
+}
+
+/* ========================================
+   Footer
+======================================== */
 
 .bookhub-footer {
     margin-top: 80px;
     padding: 60px 0 0;
     background: var(--bh-navy);
-    color: #c5cdd1;
+    color: #c3c6cc;
+    border-top: 3px solid var(--bh-gold);
 }
 
 .footer-brand {
@@ -391,7 +648,7 @@ h6,
 
 .footer-brand i,
 .footer-brand span {
-    color: var(--bh-gold);
+    color: #b388ff;
 }
 
 .footer-brand:hover {
@@ -400,7 +657,7 @@ h6,
 
 .footer-description {
     max-width: 370px;
-    color: #b9c4ca;
+    color: #a9adb5;
     font-size: 0.92rem;
     line-height: 1.9;
 }
@@ -416,17 +673,18 @@ h6,
     place-items: center;
     width: 38px;
     height: 38px;
-    border: 1px solid #405361;
+    border: 1px solid #2c2d33;
     border-radius: 10px;
-    color: #e5e8e9;
-    transition: all 0.2s ease;
+    color: #e5e6e9;
+    transition: all 0.25s var(--bh-ease);
 }
 
 .footer-socials a:hover {
     border-color: var(--bh-gold);
-    background: rgba(213, 168, 91, 0.12);
-    color: var(--bh-gold);
-    transform: translateY(-2px);
+    background: var(--bh-gold);
+    color: #ffffff;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 20px var(--bh-violet-glow);
 }
 
 .footer-heading {
@@ -435,6 +693,7 @@ h6,
     font-family: "DM Sans", sans-serif;
     font-size: 0.91rem;
     font-weight: 700;
+    letter-spacing: 0;
 }
 
 .footer-links {
@@ -448,37 +707,44 @@ h6,
 }
 
 .footer-links a {
-    color: #b9c4ca;
+    display: inline-block;
+    color: #a9adb5;
     font-size: 0.87rem;
-    transition: color 0.2s ease;
+    transition: color 0.2s ease, transform 0.25s var(--bh-ease);
 }
 
 .footer-links a:hover {
-    color: var(--bh-gold);
+    color: #b388ff;
+    transform: translateX(5px);
 }
 
 .footer-quote {
     padding: 20px;
-    border: 1px solid #405361;
+    border: 1px solid #2c2d33;
     border-radius: 13px;
-    background: rgba(255, 255, 255, 0.035);
+    background: rgba(255, 255, 255, 0.03);
+    transition: border-color 0.3s ease;
+}
+
+.footer-quote:hover {
+    border-color: rgba(139, 61, 255, 0.5);
 }
 
 .footer-quote > i {
-    color: var(--bh-gold);
+    color: #b388ff;
     font-size: 1.8rem;
 }
 
 .footer-quote p {
     margin: 6px 0 10px;
     color: white;
-    font-family: "Playfair Display", Georgia, serif;
+    font-family: "DM Sans", sans-serif;
     font-size: 1rem;
     line-height: 1.7;
 }
 
 .footer-quote span {
-    color: var(--bh-gold);
+    color: #b388ff;
     font-size: 0.78rem;
 }
 
@@ -489,35 +755,57 @@ h6,
     gap: 15px;
     margin-top: 45px;
     padding: 22px 0;
-    border-top: 1px solid #405361;
+    border-top: 1px solid #2c2d33;
 }
 
 .footer-bottom p {
     margin: 0;
-    color: #aebbc2;
+    color: #9a9ea6;
     font-size: 0.82rem;
 }
 
 .back-to-top {
-    color: var(--bh-gold);
+    color: #b388ff;
     font-size: 0.84rem;
     font-weight: 600;
+    transition: color 0.2s ease, transform 0.25s var(--bh-ease);
 }
 
 .back-to-top:hover {
     color: white;
+    transform: translateY(-3px);
 }
 
-/* Accessibility */
+/* ========================================
+   Scroll reveal (بيشتغل مع الـ JS)
+======================================== */
+
+.reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s var(--bh-ease), transform 0.7s var(--bh-ease);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ========================================
+   Accessibility
+======================================== */
 
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
-    outline: 3px solid rgba(213, 168, 91, 0.65);
+    outline: 3px solid rgba(139, 61, 255, 0.55);
     outline-offset: 3px;
 }
 
-/* Responsive */
+/* ========================================
+   Responsive (Navbar / Footer)
+======================================== */
 
 @media (max-width: 991.98px) {
     .bookhub-navbar .navbar-collapse {
@@ -534,7 +822,8 @@ input:focus-visible {
         border-top: 1px solid var(--bh-border);
     }
 
-    .navbar-search input {
+    .navbar-search input,
+    .navbar-search:focus-within input {
         width: 100%;
     }
 
@@ -578,19 +867,9 @@ input:focus-visible {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-    }
-}
-
-/* =========================
+/* ========================================
    Books Grid
-========================= */
+======================================== */
 
 .books-container {
     display: grid;
@@ -601,17 +880,37 @@ input:focus-visible {
 
 /* Book Card */
 .book-card {
+    position: relative;
     background-color: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
+    border: 1px solid var(--bh-border);
+    border-radius: 14px;
     overflow: hidden;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
     min-width: 0;
+    transition: transform 0.4s var(--bh-ease), box-shadow 0.4s ease, border-color 0.3s ease;
+}
+
+/* شريط بنفسجي بيظهر تحت الكارت وقت الـ hover */
+.book-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--bh-gold-dark), var(--bh-gold));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--bh-ease);
 }
 
 .book-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    transform: translateY(-8px);
+    border-color: rgba(139, 61, 255, 0.4);
+    box-shadow: 0 18px 38px rgba(12, 12, 14, 0.13);
+}
+
+.book-card:hover::after {
+    transform: scaleX(1);
 }
 
 /* Book Cover */
@@ -621,7 +920,8 @@ input:focus-visible {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #f8f9fa;
+    background-color: var(--bh-cloud-2);
+    overflow: hidden;
 }
 
 .book-cover img {
@@ -629,6 +929,12 @@ input:focus-visible {
     width: auto;
     height: 100%;
     object-fit: contain;
+    filter: drop-shadow(0 8px 12px rgba(12, 12, 14, 0.18));
+    transition: transform 0.5s var(--bh-ease);
+}
+
+.book-card:hover .book-cover img {
+    transform: scale(1.06) rotate(-1.5deg);
 }
 
 /* Missing Cover */
@@ -638,8 +944,9 @@ input:focus-visible {
     justify-content: center;
     width: 100%;
     height: 100%;
-    color: #9ca3af;
+    color: #a3a7af;
     font-size: 45px;
+    animation: bh-float 3.2s ease-in-out infinite;
 }
 
 /* Book Information */
@@ -652,18 +959,24 @@ input:focus-visible {
     font-weight: 600;
     line-height: 1.5;
     margin-bottom: 8px;
+    color: var(--bh-navy);
     overflow-wrap: anywhere;
+    transition: color 0.2s ease;
+}
+
+.book-card:hover .book-title {
+    color: var(--bh-gold-dark);
 }
 
 .book-author {
     font-size: 14px;
-    color: #6b7280;
+    color: var(--bh-muted);
     margin-bottom: 8px;
 }
 
 .book-year {
     font-size: 13px;
-    color: #9ca3af;
+    color: #9a9ea6;
 }
 
 /* Responsive Design */
@@ -695,5 +1008,25 @@ input:focus-visible {
 
     .book-title {
         font-size: 14px;
+    }
+}
+
+/* ========================================
+   Reduced motion
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .reveal {
+        opacity: 1;
+        transform: none;
     }
 }

@@ -54,14 +54,10 @@
                 {% endif %}
 
                 <!-- Description -->
-                {% if book.description %}
+                {% if description %}
                     <h4 class="mt-4">Description</h4>
 
-                    {% if book.description.value %}
-                        <p>{{ book.description.value|linebreaksbr }}</p>
-                    {% else %}
-                        <p>{{ book.description|linebreaksbr }}</p>
-                    {% endif %}
+                    <p>{{ description|linebreaksbr }}</p>
                 {% else %}
                     <p class="text-muted mt-3">
                         No description available for this book.
@@ -87,6 +83,7 @@
                             action="{% url 'add_favorite' book.key|cut:'/works/'|cut:'/' %}"
                         >
                             {% csrf_token %}
+                            {% include "includes/book_fields.html" %}
                             <button
                                 type="submit"
                                 class="btn btn-outline-danger"
@@ -156,6 +153,7 @@
                         <div class="modal-content">
                             <form method="post" action="{% url 'update_reading_list' book.key|cut:'/works/'|cut:'/' %}">
                                 {% csrf_token %}
+                                {% include "includes/book_fields.html" %}
                                 <div class="modal-header">
                                     <h5 class="modal-title">Manage Reading List</h5>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -183,6 +181,7 @@
                         <div class="modal-content">
                             <form method="post" action="{% url 'add_review' book.key|cut:'/works/'|cut:'/' %}">
                                 {% csrf_token %}
+                                {% include "includes/book_fields.html" %}
                                 <div class="modal-header">
                                     <h5 class="modal-title">Write a Review</h5>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

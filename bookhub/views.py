@@ -2,6 +2,7 @@ import requests
 from urllib.parse import urlencode
 
 from django.contrib import messages
+from django.core.cache import cache
 from django.shortcuts import render,redirect,get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .models import Book, Favorite,ReadingListItem,Review
@@ -15,6 +16,17 @@ HEADERS = { "User-Agent": "BookHub/1.0 (zeyadaboali1138@gmial.com)" }
 # how many books show on each search page
 BOOKS_PER_PAGE = 20
 
+# how long we wait for openlibrary (seconds). openlibrary is slow from some
+# networks, so the extra parts of the book page get less time than the book
+# itself and the page still renders when a call times out
+API_TIMEOUT = 6
+EXTRA_TIMEOUT = 3
+
+# how long the book page keeps the openlibrary data (seconds), and how long
+# it keeps a failed load (shorter, so the page heals on its own)
+BOOK_CACHE_SECONDS = 600
+BOOK_ERROR_CACHE_SECONDS = 60
+
 # the sort options the search page offers (openlibrary sort values)
 SORT_CHOICES = {
     "": "Relevance",
@@ -24,14 +36,14 @@ SORT_CHOICES = {
 }
 
 
-def get_json(url, params=None):
+def get_json(url, params=None, timeout=API_TIMEOUT):
     # one place for calling openlibrary, returns None when the api fails
     try:
         response = requests.get(
             url,
             params=params,
             headers=HEADERS,
-            timeout=10
+            timeout=timeout
         )
         response.raise_for_status()
         return response.json()
@@ -41,20 +53,23 @@ def get_json(url, params=None):
 
 
 def get_author_names(authors_data):
-    # the work json only has author keys, so we fetch the names
+    # the work json only has author keys, so we fetch the names.
+    # this is the slow path, the search api gives us the names in one call
     names = []
     for item in authors_data[:3]:
         key = item.get("author", {}).get("key")
         if not key:
             continue
-        data = get_json(f"https://openlibrary.org{key}.json")
+        data = get_json(f"https://openlibrary.org{key}.json", timeout=EXTRA_TIMEOUT)
         if data and data.get("name"):
             names.append(data["name"])
     return names
 
 
-def get_book_info(book_id):
+def get_book_info(book_id, with_authors=True):
     # loads a work and prepares everything we need from it
+    # with_authors=False skips the author lookups when the caller already
+    # has the names from the search api
     data = get_json(f"https://openlibrary.org/works/{book_id}.json")
     if not data:
         return None
@@ -72,7 +87,9 @@ def get_book_info(book_id):
             f"{data['covers'][0]}-L.jpg"
         )
 
-    author_names = get_author_names(data.get("authors", []))
+    author_names = []
+    if with_authors:
+        author_names = get_author_names(data.get("authors", []))
 
     return {
         "data": data,
@@ -82,32 +99,223 @@ def get_book_info(book_id):
     }
 
 
-def save_book(book_id, info):
+def get_search_doc(book_id):
+    # the search api answers for one work by key, and that single call gives
+    # us the author names, the community rating and the read/borrow info
+    data = get_json(
+        API_URL,
+        params={
+            "q": f"key:/works/{book_id}",
+            "fields": "author_name,ratings_average,ratings_count,ebook_access,ia",
+            "limit": 1,
+        }
+    )
+    if data and data.get("docs"):
+        return data["docs"][0]
+    return None
+
+
+def get_read_online(doc):
+    # the read/borrow link, only when openlibrary has a scan of the book
+    ebook_access = doc.get("ebook_access", "")
+    ia_ids = [i for i in doc.get("ia", []) if not i.startswith("isbn_")]
+    if ebook_access in ("public", "borrowable") and ia_ids:
+        url = f"https://archive.org/details/{ia_ids[0]}"
+        if ebook_access == "public":
+            return url, "Read online"
+        return url, "Borrow online"
+    return "", ""
+
+
+def get_similar_books(book):
+    # similar books using the first subject of the work
+    subjects = book.get("subjects", [])
+    if not subjects:
+        return []
+
+    data = get_json(
+        API_URL,
+        params={
+            "q": f'subject:"{subjects[0]}"',
+            "fields": "key,title,author_name,cover_i,first_publish_year",
+            "limit": 7,
+        },
+        timeout=EXTRA_TIMEOUT
+    )
+    if not data:
+        return []
+
+    return [
+        b for b in data.get("docs", [])
+        if b.get("key") != book["key"]
+    ][:6]
+
+
+def get_more_by_author(book, author_names):
+    # more books by the same author
+    if not author_names:
+        return []
+
+    data = get_json(
+        API_URL,
+        params={
+            "author": author_names[0],
+            "fields": "key,title,author_name,cover_i,first_publish_year",
+            "limit": 7,
+        },
+        timeout=EXTRA_TIMEOUT
+    )
+    if not data:
+        return []
+
+    return [
+        b for b in data.get("docs", [])
+        if b.get("key") != book["key"]
+    ][:6]
+
+
+def book_from_doc(doc, book_id):
+    # a book shaped like a work, built from the search answer, so the page
+    # still works when the work itself cannot be loaded
+    covers = []
+    if doc.get("cover_i"):
+        covers = [doc["cover_i"]]
+
+    return {
+        "key": f"/works/{book_id}",
+        "title": doc.get("title", ""),
+        "covers": covers,
+        "first_publish_date": str(doc.get("first_publish_year", "")),
+    }
+
+
+def get_book_page(book_id):
+    # everything the book page needs from openlibrary.
+    # it is cached because the page loads again right after every save, and
+    # the related books are skipped when the api is already failing, so a
+    # slow openlibrary makes the page thinner instead of hanging it
+    cache_key = f"book_page:{book_id}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    page = {
+        "book": None,
+        "author_names": [],
+        "description": "",
+        "rating_average": None,
+        "rating_count": 0,
+        "read_online_url": "",
+        "read_online_label": "",
+        "similar_books": [],
+        "more_by_author": [],
+    }
+
+    # the search answer gives us the author names, the rating and the
+    # read/borrow info in one call, the work gives us the description
+    doc = get_search_doc(book_id)
+    info = get_book_info(book_id, with_authors=False)
+
+    if info:
+        page["book"] = info["data"]
+        page["description"] = info["description"]
+    elif doc:
+        # the work did not load, but the search answer is enough for the page
+        page["book"] = book_from_doc(doc, book_id)
+
+    if page["book"] and doc:
+        page["author_names"] = doc.get("author_name") or []
+        if doc.get("ratings_average"):
+            page["rating_average"] = round(doc["ratings_average"], 1)
+            page["rating_count"] = doc.get("ratings_count", 0)
+        page["read_online_url"], page["read_online_label"] = get_read_online(doc)
+
+        # only when the search answer came without names
+        if info and not page["author_names"]:
+            page["author_names"] = get_author_names(info["data"].get("authors", []))
+
+        # no point making the user wait for the related books when the api
+        # is already timing out
+        page["similar_books"] = get_similar_books(page["book"])
+        page["more_by_author"] = get_more_by_author(page["book"], page["author_names"])
+
+    cache_time = BOOK_CACHE_SECONDS if page["book"] else BOOK_ERROR_CACHE_SECONDS
+    cache.set(cache_key, page, cache_time)
+    return page
+
+
+def book_fields_from_info(info):
+    # the book fields from a loaded work
+    data = info["data"]
+    return {
+        "title": data.get("title", ""),
+        "authors": ", ".join(info["author_names"]),
+        "description": info["description"],
+        "published_date": data.get("first_publish_date", ""),
+        "cover_image_url": info["cover_image_url"],
+    }
+
+
+def book_fields_from_post(request):
+    # the book page already has the title, authors and cover, and posts them
+    # with the form, so saving does not have to call openlibrary again
+    if request is None:
+        return {}
+    return {
+        "title": request.POST.get("title", "").strip(),
+        "authors": request.POST.get("authors", "").strip(),
+        "description": request.POST.get("description", "").strip(),
+        "published_date": request.POST.get("published_date", "").strip(),
+        "cover_image_url": request.POST.get("cover_image_url", "").strip(),
+    }
+
+
+def save_book(book_id, fields=None):
     # get or create the local row, and backfill rows saved before
     # authors/cover were being stored
+    fields = fields or {}
     book, created = Book.objects.get_or_create(
         open_library_id=f"/works/{book_id}",
         defaults={
-            "title": info["data"].get("title", "Unknown title"),
-            "authors": ", ".join(info["author_names"]),
-            "description": info["description"],
-            "published_date": info["data"].get("first_publish_date", ""),
-            "cover_image_url": info["cover_image_url"],
+            "title": fields.get("title") or "Unknown title",
+            "authors": fields.get("authors", ""),
+            "description": fields.get("description", ""),
+            "published_date": fields.get("published_date", ""),
+            "cover_image_url": fields.get("cover_image_url", ""),
         }
     )
 
     if not created:
         changed = False
-        if not book.authors and info["author_names"]:
-            book.authors = ", ".join(info["author_names"])
+        if not book.authors and fields.get("authors"):
+            book.authors = fields["authors"]
             changed = True
-        if not book.cover_image_url and info["cover_image_url"]:
-            book.cover_image_url = info["cover_image_url"]
+        if not book.cover_image_url and fields.get("cover_image_url"):
+            book.cover_image_url = fields["cover_image_url"]
             changed = True
         if changed:
             book.save()
 
     return book
+
+
+def get_book_for_save(book_id, request=None):
+    # the local row for a book, created from what the page posted.
+    # openlibrary is only called when the page did not send the book data
+    # (an old form or the json api), so a save never waits on the api
+    fields = book_fields_from_post(request)
+
+    if not fields.get("title"):
+        already_saved = Book.objects.filter(
+            open_library_id=f"/works/{book_id}"
+        ).exists()
+        if not already_saved:
+            info = get_book_info(book_id)
+            if not info:
+                return None
+            fields = book_fields_from_info(info)
+
+    return save_book(book_id, fields)
 
 
 def books(request):
@@ -200,83 +408,10 @@ def books(request):
 
 
 def book_detail(request, book_id):
-    info = get_book_info(book_id)
+    page = get_book_page(book_id)
 
-    book = None
-    author_names = []
-    rating_average = None
-    rating_count = 0
-    read_online_url = ""
-    read_online_label = ""
-    similar_books = []
-    more_by_author = []
     current_status = ""
     user_review = None
-
-    if info:
-        book = info["data"]
-        author_names = info["author_names"]
-
-        # community rating from openlibrary readers
-        ratings = get_json(f"https://openlibrary.org/works/{book_id}/ratings.json")
-        if ratings:
-            summary = ratings.get("summary", {})
-            if summary.get("average"):
-                rating_average = round(summary["average"], 1)
-                rating_count = summary.get("count", 0)
-
-        # the read/borrow info only exists on the search api
-        search_data = get_json(
-            API_URL,
-            params={
-                "q": f"key:/works/{book_id}",
-                "fields": "ebook_access,ia",
-                "limit": 1,
-            }
-        )
-        if search_data and search_data.get("docs"):
-            doc = search_data["docs"][0]
-            ebook_access = doc.get("ebook_access", "")
-            ia_ids = [i for i in doc.get("ia", []) if not i.startswith("isbn_")]
-            if ebook_access in ("public", "borrowable") and ia_ids:
-                read_online_url = f"https://archive.org/details/{ia_ids[0]}"
-                if ebook_access == "public":
-                    read_online_label = "Read online"
-                else:
-                    read_online_label = "Borrow online"
-
-        # similar books using the first subject of the work
-        subjects = book.get("subjects", [])
-        if subjects:
-            similar_data = get_json(
-                API_URL,
-                params={
-                    "q": f'subject:"{subjects[0]}"',
-                    "fields": "key,title,author_name,cover_i,first_publish_year",
-                    "limit": 7,
-                }
-            )
-            if similar_data:
-                similar_books = [
-                    b for b in similar_data.get("docs", [])
-                    if b.get("key") != book["key"]
-                ][:6]
-
-        # more books by the same author
-        if author_names:
-            author_data = get_json(
-                API_URL,
-                params={
-                    "author": author_names[0],
-                    "fields": "key,title,author_name,cover_i,first_publish_year",
-                    "limit": 7,
-                }
-            )
-            if author_data:
-                more_by_author = [
-                    b for b in author_data.get("docs", [])
-                    if b.get("key") != book["key"]
-                ][:6]
 
     # the user's saved status so the modal shows it
     if request.user.is_authenticated:
@@ -292,14 +427,15 @@ def book_detail(request, book_id):
             ).first()
 
     context = {
-        "book": book,
-        "author_names": author_names,
-        "rating_average": rating_average,
-        "rating_count": rating_count,
-        "read_online_url": read_online_url,
-        "read_online_label": read_online_label,
-        "similar_books": similar_books,
-        "more_by_author": more_by_author,
+        "book": page["book"],
+        "author_names": page["author_names"],
+        "description": page["description"],
+        "rating_average": page["rating_average"],
+        "rating_count": page["rating_count"],
+        "read_online_url": page["read_online_url"],
+        "read_online_label": page["read_online_label"],
+        "similar_books": page["similar_books"],
+        "more_by_author": page["more_by_author"],
         "current_status": current_status,
         "user_review": user_review,
     }
@@ -308,11 +444,9 @@ def book_detail(request, book_id):
 
 @login_required
 def add_favorite(request, book_id):
-    info = get_book_info(book_id)
-    if not info:
+    book = get_book_for_save(book_id, request)
+    if not book:
         return redirect("book_detail", book_id=book_id)
-
-    book = save_book(book_id, info)
 
     Favorite.objects.get_or_create(
         user=request.user,
@@ -349,11 +483,9 @@ def update_reading_list(request, book_id):
         if status not in valid_statuses:
             status = "WANT_TO_READ"
 
-        info = get_book_info(book_id)
-        if not info:
+        book = get_book_for_save(book_id, request)
+        if not book:
             return redirect("book_detail", book_id=book_id)
-
-        book = save_book(book_id, info)
 
         ReadingListItem.objects.update_or_create(
             user=request.user,
@@ -377,11 +509,9 @@ def add_review(request, book_id):
             messages.error(request, "Rating must be a number between 1 and 5.")
             return redirect("book_detail", book_id=book_id)
 
-        info = get_book_info(book_id)
-        if not info:
+        book = get_book_for_save(book_id, request)
+        if not book:
             return redirect("book_detail", book_id=book_id)
-
-        book = save_book(book_id, info)
 
         Review.objects.update_or_create(
             user=request.user,

@@ -44,6 +44,33 @@ def books(request):
         
 
 
+def get_author_names(book_id):
+    # book already saved: use the saved name, no API call
+    saved = Book.objects.filter(open_library_id=f"/works/{book_id}").first()
+    if saved and saved.authors:
+        return saved.authors
+
+    # one short call, if it fails the page still loads without names
+    try:
+        response = requests.get(
+            API_URL,
+            params={
+                "q": f"key:/works/{book_id}",
+                "fields": "author_name",
+                "limit": 1
+            },
+            headers=HEADERS,
+            timeout=3
+        )
+        response.raise_for_status()
+        docs = response.json().get("docs", [])
+        if docs:
+            return ", ".join(docs[0].get("author_name", []))[:255]
+    except (requests.RequestException, ValueError):
+        pass
+    return ""
+
+
 def book_detail(request, book_id):
     url = f"https://openlibrary.org/works/{book_id}.json"
 
@@ -61,10 +88,14 @@ def book_detail(request, book_id):
         print("Book detail API error:", e)
         book = None
 
+    author_names = ""
+    if book:
+        author_names = get_author_names(book_id)
+
     return render(
         request,
         "bookhub/book_detail.html",
-        {"book": book}
+        {"book": book, "author_names": author_names}
     )
 
 
@@ -100,12 +131,16 @@ def add_favorite(request, book_id):
         open_library_id=f"/works/{book_id}",
         defaults={
             "title": data.get("title", "Unknown title"),
-            "authors": "",
+            "authors": request.POST.get("authors", "").strip()[:255],
             "description": description,
             "published_date": data.get("first_publish_date", ""),
             "cover_image_url": cover_image_url,
         }
     )
+
+    if not book.authors and request.POST.get("authors"):
+        book.authors = request.POST.get("authors").strip()[:255]
+        book.save()
 
     Favorite.objects.get_or_create(
         user=request.user,
@@ -159,12 +194,16 @@ def update_reading_list(request, book_id):
             open_library_id=f"/works/{book_id}",
             defaults={
                 "title": data.get("title", "Unknown title"),
-                "authors": "",
+                "authors": request.POST.get("authors", "").strip()[:255],
                 "description": description,
                 "published_date": data.get("first_publish_date", ""),
                 "cover_image_url": cover_image_url,
             }
         )
+
+        if not book.authors and request.POST.get("authors"):
+            book.authors = request.POST.get("authors").strip()[:255]
+            book.save()
 
         ReadingListItem.objects.update_or_create(
             user=request.user,
@@ -201,13 +240,17 @@ def add_review(request, book_id):
             open_library_id=f"/works/{book_id}",
             defaults={
                 "title": data.get("title", "Unknown title"),
-                "authors": "",
+                "authors": request.POST.get("authors", "").strip()[:255],
                 "description": description,
                 "published_date": data.get("first_publish_date", ""),
                 "cover_image_url": cover_image_url,
             }
         )
         
+        if not book.authors and request.POST.get("authors"):
+            book.authors = request.POST.get("authors").strip()[:255]
+            book.save()
+
         Review.objects.update_or_create(
             user=request.user,
             book=book,
@@ -218,8 +261,18 @@ def add_review(request, book_id):
 
 def book_reviews(request, book_id):
     book_key = f"/works/{book_id}"
-    book = get_object_or_404(Book, open_library_id=book_key)
-    reviews = Review.objects.filter(book=book).order_by('-created_at')
+    book = Book.objects.filter(open_library_id=book_key).first()
+
+    if book:
+        reviews = Review.objects.filter(book=book).order_by('-created_at')
+    else:
+        # book not saved yet, so there are no reviews. title/authors come from the book page link
+        book = Book(
+            open_library_id=book_key,
+            title=request.GET.get("title", "This book"),
+            authors=request.GET.get("authors", "")
+        )
+        reviews = []
     
     context = {
         'book': book,

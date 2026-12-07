@@ -4,10 +4,9 @@ from django.contrib.auth.decorators import login_required
 from .models import Book, Favorite,ReadingListItem,Review
 
 
-# Api link
+# da l api configration
 API_URL = "https://openlibrary.org/search.json"
-
-HEADERS = { "User-Agent": "BookHub/1.0 (zeyadaboali1138@gmial.com)" }
+HEADERS = { "User-Agent": "BookHub/1.0 (zeyadaboali1138@gmail.com)" }
 
 def books(request):
     query = request.GET.get('q', "").strip()
@@ -18,12 +17,13 @@ def books(request):
 
     books = []
 
+    #ba3d keda hanbe3at l request
     try:
         response = requests.get(
             API_URL,
             params={
                 "q" : search_query,
-                'limit' : 10,
+                'limit' : 12,
                 'fields' : "key,title,author_name,cover_i,first_publish_year"
             },
             headers=HEADERS,
@@ -41,16 +41,14 @@ def books(request):
         'api_error' : not books
     }
     return render(request, 'bookhub/home.html', context)
-        
-
 
 def get_author_names(book_id):
-    # book already saved: use the saved name, no API call
+    #no API call
     saved = Book.objects.filter(open_library_id=f"/works/{book_id}").first()
     if saved and saved.authors:
         return saved.authors
 
-    # one short call, if it fails the page still loads without names
+    #negeboh brdo mn l api 3ashan l l db fashalet
     try:
         response = requests.get(
             API_URL,
@@ -279,3 +277,6 @@ def book_reviews(request, book_id):
         'reviews': reviews,
     }
     return render(request, 'bookhub/book_reviews.html', context)
+
+
+

@@ -1,0 +1,26 @@
+<div class="book-card">
+    <div class="book-cover">
+        {% if cover_url %}
+            <img src="{{ cover_url }}" alt="{{ title }}" loading="lazy">
+        {% elif cover_id %}
+            <img src="https://covers.openlibrary.org/b/id/{{ cover_id }}-M.jpg" alt="Cover of {{ title }}" loading="lazy">
+        {% else %}
+            <div class="book-cover-placeholder"><i class="bi bi-book"></i></div>
+        {% endif %}
+    </div>
+    <div class="book-info">
+        <a href="{% url 'book_detail' book_id %}" class="book-title-link">
+            <h5 class="book-title">{{ title }}</h5>
+        </a>
+        <p class="book-author">{{ authors|default:"Unknown author" }}</p>
+        <p class="book-year">{{ year|default:"Year unknown" }}</p>
+        {% if removable %}
+            <form method="post" action="{% url 'remove_favorite' book_id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger mt-2">
+                    <i class="bi bi-trash"></i> Remove
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>

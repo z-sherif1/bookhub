@@ -22,9 +22,8 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('bookhub.urls')),
-    path('api/', include('bookhub.api_urls')),
     path('accounts/', include('accounts.urls')),
-    path('api/accounts/', include('accounts.api_urls')),
+    path("ai/", include("ai_assistant.urls")),
     
 ]
 

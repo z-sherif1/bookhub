@@ -1,28 +1,32 @@
+
 /* ========================================
    BookHub — Global Design System
    Palette: Cloud Grey / Jet Black / Electric Violet
 ======================================== */
 
 :root {
-    /* نفس أسماء المتغيرات القديمة عشان أي كود تاني يفضل شغال */
-    --bh-navy: #0c0c0e;            /* jet black */
-    --bh-navy-light: #1c1c21;      /* jet black فاتح شوية */
-    --bh-cream: #eceef2;           /* cloud grey (الخلفية) */
+    --bh-navy: #0c0c0e;
+    --bh-navy-light: #1c1c21;
+    --bh-cream: #eceef2;
     --bh-white: #ffffff;
-    --bh-gold: #8b3dff;            /* electric violet */
-    --bh-gold-dark: #6d28d9;       /* violet أغمق */
+    --bh-gold: #8b3dff;
+    --bh-gold-dark: #6d28d9;
+
     --bh-text: #1f2024;
     --bh-muted: #6b7078;
     --bh-border: #dcdfe5;
     --bh-shadow: 0 12px 34px rgba(12, 12, 14, 0.10);
     --bh-radius: 14px;
 
-    /* متغيرات إضافية */
     --bh-violet-soft: rgba(139, 61, 255, 0.12);
     --bh-violet-glow: rgba(139, 61, 255, 0.35);
     --bh-cloud-2: #f6f7f9;
     --bh-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* ========================================
+   Base
+======================================== */
 
 * {
     box-sizing: border-box;
@@ -55,49 +59,114 @@ input {
     color: #ffffff;
 }
 
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.heading-serif {
+    font-family: "DM Sans", system-ui, sans-serif;
+    color: var(--bh-navy);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid rgba(139, 61, 255, 0.55);
+    outline-offset: 3px;
+}
+
 /* ========================================
    Keyframes
 ======================================== */
 
 @keyframes bh-fade-down {
-    from { opacity: 0; transform: translateY(-14px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(-14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @keyframes bh-fade-up {
-    from { opacity: 0; transform: translateY(26px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(26px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @keyframes bh-pop {
-    0%   { transform: scale(0.9); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
+    from {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
 @keyframes bh-pulse-ring {
-    0%   { box-shadow: 0 0 0 0 var(--bh-violet-glow); }
-    70%  { box-shadow: 0 0 0 10px rgba(139, 61, 255, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(139, 61, 255, 0); }
+    0% {
+        box-shadow: 0 0 0 0 var(--bh-violet-glow);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(139, 61, 255, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(139, 61, 255, 0);
+    }
 }
 
 @keyframes bh-shimmer {
-    0%   { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
+    from {
+        background-position: -200% 0;
+    }
+    to {
+        background-position: 200% 0;
+    }
 }
 
 @keyframes bh-float {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-4px); }
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes bh-ripple-anim {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
 }
 
 /* ========================================
-   Announcement
+   Announcement Bar
 ======================================== */
 
 .announcement-bar {
     position: relative;
     padding: 9px 12px;
-    background: linear-gradient(90deg, #0c0c0e 0%, #1c1c21 50%, #0c0c0e 100%);
+    background: linear-gradient(
+        90deg,
+        var(--bh-navy),
+        var(--bh-navy-light),
+        var(--bh-navy)
+    );
     color: #d9dbe0;
     font-size: 0.78rem;
     letter-spacing: 0.3px;
@@ -137,11 +206,13 @@ input {
     backdrop-filter: blur(16px) saturate(160%);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
     z-index: 1000;
-    transition: min-height 0.3s var(--bh-ease), box-shadow 0.3s ease, background 0.3s ease;
+    transition:
+        min-height 0.3s var(--bh-ease),
+        box-shadow 0.3s ease,
+        background 0.3s ease;
     animation: bh-fade-down 0.7s var(--bh-ease) 0.1s both;
 }
 
-/* بتتضاف بالـ JS لما تعمل scroll */
 .bookhub-navbar.is-scrolled {
     min-height: 68px;
     background: rgba(255, 255, 255, 0.96);
@@ -173,7 +244,10 @@ input {
     color: #ffffff;
     font-size: 1.3rem;
     box-shadow: 0 6px 16px rgba(12, 12, 14, 0.25);
-    transition: transform 0.4s var(--bh-ease), background 0.3s ease, box-shadow 0.3s ease;
+    transition:
+        transform 0.4s var(--bh-ease),
+        background 0.3s ease,
+        box-shadow 0.3s ease;
 }
 
 .bookhub-brand:hover .brand-icon {
@@ -200,7 +274,6 @@ input {
     transition: color 0.2s ease, background 0.2s ease;
 }
 
-/* خط بنفسجي بيتمدد تحت اللينك */
 .bookhub-navbar .nav-link::after {
     content: "";
     position: absolute;
@@ -231,6 +304,10 @@ input {
     box-shadow: none;
 }
 
+/* ========================================
+   Navbar Search & Actions
+======================================== */
+
 .navbar-search {
     display: flex;
     align-items: center;
@@ -239,7 +316,10 @@ input {
     background: var(--bh-cream);
     border: 1px solid var(--bh-border);
     border-radius: 10px;
-    transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.25s ease,
+        background 0.2s ease;
 }
 
 .navbar-search i {
@@ -280,11 +360,14 @@ input {
     padding: 6px 11px;
     border: 1px solid var(--bh-border);
     border-radius: 11px;
-    background: white;
+    background: #ffffff;
     color: var(--bh-navy);
     font-weight: 600;
     font-size: 0.88rem;
-    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        transform 0.2s ease;
 }
 
 .profile-menu-btn:hover,
@@ -309,13 +392,17 @@ input {
     background: var(--bh-gold);
 }
 
+.login-btn,
+.signup-btn {
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.25s ease;
+}
+
 .login-btn {
     padding: 9px 18px;
     border: 1px solid var(--bh-border);
-    border-radius: 10px;
     color: var(--bh-navy);
-    font-weight: 600;
-    transition: all 0.25s ease;
 }
 
 .login-btn:hover {
@@ -329,11 +416,8 @@ input {
     overflow: hidden;
     padding: 10px 17px;
     border: 1px solid var(--bh-navy);
-    border-radius: 10px;
     background: var(--bh-navy);
-    color: white;
-    font-weight: 600;
-    transition: all 0.25s ease;
+    color: #ffffff;
 }
 
 .signup-btn:hover {
@@ -353,7 +437,7 @@ input {
     padding: 9px;
     border: 1px solid var(--bh-border);
     border-radius: 13px;
-    background: white;
+    background: #ffffff;
     box-shadow: var(--bh-shadow);
 }
 
@@ -401,7 +485,7 @@ input {
 }
 
 /* ========================================
-   Main Content
+   Main Content & Messages
 ======================================== */
 
 .main-content {
@@ -421,22 +505,8 @@ input {
 }
 
 /* ========================================
-   Shared typography
+   Shared Typography
 ======================================== */
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.heading-serif {
-    font-family: "DM Sans", system-ui, sans-serif;
-    color: var(--bh-navy);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
-}
 
 .section-eyebrow {
     color: var(--bh-gold);
@@ -457,7 +527,7 @@ h6,
 }
 
 /* ========================================
-   Shared buttons
+   Buttons & Ripple
 ======================================== */
 
 .btn-bookhub {
@@ -471,7 +541,7 @@ h6,
     border: 1px solid var(--bh-navy);
     border-radius: 10px;
     background: var(--bh-navy);
-    color: white;
+    color: #ffffff;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.25s var(--bh-ease);
@@ -492,7 +562,7 @@ h6,
 .btn-bookhub-outline {
     border: 1px solid var(--bh-border);
     border-radius: 10px;
-    background: white;
+    background: #ffffff;
     color: var(--bh-navy);
     font-weight: 600;
     transition: all 0.25s ease;
@@ -504,7 +574,6 @@ h6,
     color: var(--bh-gold-dark);
 }
 
-/* تأثير الـ ripple (بيتضاف بالـ JS) */
 .bh-ripple {
     position: absolute;
     border-radius: 50%;
@@ -514,12 +583,8 @@ h6,
     pointer-events: none;
 }
 
-@keyframes bh-ripple-anim {
-    to { transform: scale(4); opacity: 0; }
-}
-
 /* ========================================
-   Shared cards
+   Shared Cards
 ======================================== */
 
 .bookhub-card {
@@ -527,9 +592,12 @@ h6,
     overflow: hidden;
     border: 1px solid var(--bh-border);
     border-radius: var(--bh-radius);
-    background: white;
+    background: #ffffff;
     box-shadow: 0 3px 12px rgba(12, 12, 14, 0.04);
-    transition: transform 0.35s var(--bh-ease), box-shadow 0.35s ease, border-color 0.3s ease;
+    transition:
+        transform 0.35s var(--bh-ease),
+        box-shadow 0.35s ease,
+        border-color 0.3s ease;
 }
 
 .bookhub-card:hover {
@@ -538,16 +606,170 @@ h6,
     box-shadow: var(--bh-shadow);
 }
 
-.bookhub-card .card-body {
-    padding: 20px;
+/* ========================================
+   Books Grid & Cards
+======================================== */
+
+.books-container {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(210px, 1fr));
+    gap: 24px;
+    align-items: start;
+    margin-top: 25px;
 }
 
-.bookhub-muted {
+.book-card {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid var(--bh-border);
+    border-radius: 14px;
+    transition:
+        transform 0.4s var(--bh-ease),
+        box-shadow 0.4s ease,
+        border-color 0.3s ease;
+}
+
+.book-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(
+        90deg,
+        var(--bh-gold-dark),
+        var(--bh-gold)
+    );
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--bh-ease);
+}
+
+.book-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(139, 61, 255, 0.4);
+    box-shadow: 0 18px 38px rgba(12, 12, 14, 0.13);
+}
+
+.book-card:hover::after {
+    transform: scaleX(1);
+}
+
+.book-cover {
+    height: 230px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bh-cloud-2);
+    overflow: hidden;
+}
+
+.book-cover img {
+    max-width: 100%;
+    width: auto;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 12px rgba(12, 12, 14, 0.18));
+    transition: transform 0.5s var(--bh-ease);
+}
+
+.book-card:hover .book-cover img {
+    transform: scale(1.06) rotate(-1.5deg);
+}
+
+.book-cover-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: #a3a7af;
+    font-size: 45px;
+    animation: bh-float 3.2s ease-in-out infinite;
+}
+
+.book-info {
+    padding: 15px;
+}
+
+.book-title {
+    margin-bottom: 8px;
+    color: var(--bh-navy);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease;
+}
+
+.book-title a,
+.book-title-link {
+    color: inherit;
+}
+
+.book-card:hover .book-title {
+    color: var(--bh-gold-dark);
+}
+
+.book-author {
+    margin-bottom: 8px;
     color: var(--bh-muted);
+    font-size: 14px;
+}
+
+.book-year {
+    color: #9a9ea6;
+    font-size: 13px;
 }
 
 /* ========================================
-   Forms + Password toggle
+   Pagination
+======================================== */
+
+.bookhub-pagination {
+    display: flex;
+    justify-content: center;
+    margin-top: 32px;
+}
+
+.bookhub-pagination .pagination {
+    gap: 8px;
+    margin: 0;
+}
+
+.bookhub-pagination .page-link {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--bh-border);
+    border-radius: 8px;
+    color: var(--bh-text);
+    background: var(--bh-white);
+    transition: all 0.2s ease;
+}
+
+.bookhub-pagination .page-link:hover {
+    color: var(--bh-gold-dark);
+    background: var(--bh-violet-soft);
+    border-color: var(--bh-gold);
+}
+
+.bookhub-pagination .page-item.active .page-link {
+    color: #ffffff;
+    background: var(--bh-gold);
+    border-color: var(--bh-gold);
+}
+
+/* ========================================
+   Forms & Password Toggle
 ======================================== */
 
 .form-control,
@@ -556,7 +778,9 @@ h6,
     border-radius: 10px;
     background: #ffffff;
     color: var(--bh-text);
-    transition: border-color 0.2s ease, box-shadow 0.25s ease;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.25s ease;
 }
 
 .form-control:focus,
@@ -640,19 +864,19 @@ h6,
     display: inline-flex;
     align-items: center;
     margin-bottom: 15px;
-    color: white;
+    color: #ffffff;
     font-size: 1.7rem;
     font-weight: 700;
     letter-spacing: -0.8px;
 }
 
+.footer-brand:hover {
+    color: #ffffff;
+}
+
 .footer-brand i,
 .footer-brand span {
     color: #b388ff;
-}
-
-.footer-brand:hover {
-    color: white;
 }
 
 .footer-description {
@@ -689,7 +913,7 @@ h6,
 
 .footer-heading {
     margin: 8px 0 20px;
-    color: white;
+    color: #ffffff;
     font-family: "DM Sans", sans-serif;
     font-size: 0.91rem;
     font-weight: 700;
@@ -710,7 +934,9 @@ h6,
     display: inline-block;
     color: #a9adb5;
     font-size: 0.87rem;
-    transition: color 0.2s ease, transform 0.25s var(--bh-ease);
+    transition:
+        color 0.2s ease,
+        transform 0.25s var(--bh-ease);
 }
 
 .footer-links a:hover {
@@ -737,7 +963,7 @@ h6,
 
 .footer-quote p {
     margin: 6px 0 10px;
-    color: white;
+    color: #ffffff;
     font-family: "DM Sans", sans-serif;
     font-size: 1rem;
     line-height: 1.7;
@@ -768,22 +994,55 @@ h6,
     color: #b388ff;
     font-size: 0.84rem;
     font-weight: 600;
-    transition: color 0.2s ease, transform 0.25s var(--bh-ease);
+    transition:
+        color 0.2s ease,
+        transform 0.25s var(--bh-ease);
 }
 
 .back-to-top:hover {
-    color: white;
+    color: #ffffff;
     transform: translateY(-3px);
 }
 
 /* ========================================
-   Scroll reveal (بيشتغل مع الـ JS)
+   Floating AI Button
+======================================== */
+
+.floating-ai-button {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #853df0;
+    color: #ffffff;
+    font-size: 21px;
+    border-radius: 50%;
+    box-shadow: 0 5px 20px rgba(133, 61, 240, 0.35);
+    z-index: 9999;
+    transition: all 0.25s ease;
+}
+
+.floating-ai-button:hover {
+    background: #6f2bd2;
+    color: #ffffff;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(133, 61, 240, 0.45);
+}
+
+/* ========================================
+   Scroll Reveal
 ======================================== */
 
 .reveal {
     opacity: 0;
     transform: translateY(28px);
-    transition: opacity 0.7s var(--bh-ease), transform 0.7s var(--bh-ease);
+    transition:
+        opacity 0.7s var(--bh-ease),
+        transform 0.7s var(--bh-ease);
     transition-delay: var(--reveal-delay, 0ms);
 }
 
@@ -793,19 +1052,14 @@ h6,
 }
 
 /* ========================================
-   Accessibility
+   Responsive Design
 ======================================== */
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-    outline: 3px solid rgba(139, 61, 255, 0.55);
-    outline-offset: 3px;
+@media (max-width: 1200px) {
+    .books-container {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
-
-/* ========================================
-   Responsive (Navbar / Footer)
-======================================== */
 
 @media (max-width: 991.98px) {
     .bookhub-navbar .navbar-collapse {
@@ -840,6 +1094,11 @@ input:focus-visible {
     .navbar-actions .login-btn {
         text-align: center;
     }
+
+    .books-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
 }
 
 @media (max-width: 575.98px) {
@@ -865,137 +1124,13 @@ input:focus-visible {
         align-items: flex-start;
         flex-direction: column;
     }
-}
 
-/* ========================================
-   Books Grid
-======================================== */
-
-.books-container {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 24px;
-    margin-top: 25px;
-}
-
-/* Book Card */
-.book-card {
-    position: relative;
-    background-color: #ffffff;
-    border: 1px solid var(--bh-border);
-    border-radius: 14px;
-    overflow: hidden;
-    min-width: 0;
-    transition: transform 0.4s var(--bh-ease), box-shadow 0.4s ease, border-color 0.3s ease;
-}
-
-/* شريط بنفسجي بيظهر تحت الكارت وقت الـ hover */
-.book-card::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 3px;
-    background: linear-gradient(90deg, var(--bh-gold-dark), var(--bh-gold));
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.45s var(--bh-ease);
-}
-
-.book-card:hover {
-    transform: translateY(-8px);
-    border-color: rgba(139, 61, 255, 0.4);
-    box-shadow: 0 18px 38px rgba(12, 12, 14, 0.13);
-}
-
-.book-card:hover::after {
-    transform: scaleX(1);
-}
-
-/* Book Cover */
-.book-cover {
-    height: 230px;
-    padding: 15px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--bh-cloud-2);
-    overflow: hidden;
-}
-
-.book-cover img {
-    max-width: 100%;
-    width: auto;
-    height: 100%;
-    object-fit: contain;
-    filter: drop-shadow(0 8px 12px rgba(12, 12, 14, 0.18));
-    transition: transform 0.5s var(--bh-ease);
-}
-
-.book-card:hover .book-cover img {
-    transform: scale(1.06) rotate(-1.5deg);
-}
-
-/* Missing Cover */
-.book-cover-placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    color: #a3a7af;
-    font-size: 45px;
-    animation: bh-float 3.2s ease-in-out infinite;
-}
-
-/* Book Information */
-.book-info {
-    padding: 15px;
-}
-
-.book-title {
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.5;
-    margin-bottom: 8px;
-    color: var(--bh-navy);
-    overflow-wrap: anywhere;
-    transition: color 0.2s ease;
-}
-
-.book-card:hover .book-title {
-    color: var(--bh-gold-dark);
-}
-
-.book-author {
-    font-size: 14px;
-    color: var(--bh-muted);
-    margin-bottom: 8px;
-}
-
-.book-year {
-    font-size: 13px;
-    color: #9a9ea6;
-}
-
-/* Responsive Design */
-@media (max-width: 1200px) {
-    .books-container {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 992px) {
-    .books-container {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .books-container {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+    .floating-ai-button {
+        right: 17px;
+        bottom: 17px;
+        width: 46px;
+        height: 46px;
+        font-size: 19px;
     }
 
     .book-cover {
@@ -1011,8 +1146,14 @@ input:focus-visible {
     }
 }
 
+@media (max-width: 480px) {
+    .books-container {
+        gap: 12px;
+    }
+}
+
 /* ========================================
-   Reduced motion
+   Accessibility — Reduced Motion
 ======================================== */
 
 @media (prefers-reduced-motion: reduce) {

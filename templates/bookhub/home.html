@@ -1,41 +1,76 @@
- {% extends "base.html" %}
+
+{% extends "base.html" %}
 
 {% block title %}Home | BookHub{% endblock %}
 
 {% block content %}
 
+
 <div class="books-container">
+
     {% for book in books %}
-        <div class="book-card">
 
-            <div class="book-cover">
-                {% if book.cover_i %}
-                    <img
-                        src="https://covers.openlibrary.org/b/id/{{ book.cover_i }}-M.jpg"
-                        alt="Cover of {{ book.title }}"
-                        loading="lazy"
-                    >
-                {% else %}
-                    <div class="book-cover-placeholder">
-                        <i class="bi bi-book"></i>
-                    </div>
-                {% endif %}
+        {% include "includes/book_card.html" with book_id=book.key|cut:'/works/' title=book.title cover_id=book.cover_i authors=book.author_name|join:", " year=book.first_publish_year %}
+
+    {% empty %}
+
+        {% if api_error %}
+            <div class="alert alert-warning text-center">
+                <i class="bi bi-exclamation-circle me-2"></i>
+                Unable to load books right now. Please try again later.
             </div>
+        {% else %}
+            <p class="text-center">No books found.</p>
+        {% endif %}
 
-            <div class="book-info">
-                <h5 class="book-title"><a href="{% url 'book_detail' book.key|cut:'/works/' %}" class='book-title-linkb'>{{ book.title }}</a></h5>
-
-                <p class="book-author">
-                    {{ book.author_name|join:", "|default:"Unknown author" }}
-                </p>
-
-                <p class="book-year">
-                    {{ book.first_publish_year|default:"Year unknown" }}
-                </p>
-            </div>
-
-        </div>
     {% endfor %}
+
 </div>
+
+{% if total_pages > 1 %}
+
+<nav class="bookhub-pagination" aria-label="Search pages">
+
+    <ul class="pagination justify-content-center">
+
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+
+            {% if page > 1 %}
+                <a class="page-link" href="?q={{ query|urlencode }}&page={{ page|add:'-1' }}">
+                    Prev
+                </a>
+            {% else %}
+                <span class="page-link">Prev</span>
+            {% endif %}
+
+        </li>
+
+        {% for p in page_numbers %}
+
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="?q={{ query|urlencode }}&page={{ p }}">
+                    {{ p }}
+                </a>
+            </li>
+
+        {% endfor %}
+
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+
+            {% if page < total_pages %}
+                <a class="page-link" href="?q={{ query|urlencode }}&page={{ page|add:'1' }}">
+                    Next
+                </a>
+            {% else %}
+                <span class="page-link">Next</span>
+            {% endif %}
+
+        </li>
+
+    </ul>
+
+</nav>
+
+{% endif %}
 
 {% endblock %}

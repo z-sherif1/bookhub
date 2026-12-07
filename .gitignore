@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.py[cod]
+media/
+venv/
+.vscode/
+# Python temporary files
+__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env

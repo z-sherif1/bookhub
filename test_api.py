@@ -1,21 +1,5 @@
-import requests
+from ai_assistant.services import ask_gemini
 
-response = requests.get(
-    "https://openlibrary.org/search.json",
-    params={
-        "q": "the hobbit",
-        "limit": 3
-    },
-    headers={
-        "User-Agent": "BookHub/1.0 (your-email@example.com)"
-    }
-)
+response = ask_gemini("Recommend 3 popular science fiction books")
 
-data = response.json()
-
-for book in data["docs"]:
-    print(
-        book["title"],
-        "-",
-        book.get("author_name")
-    )
+print(response)

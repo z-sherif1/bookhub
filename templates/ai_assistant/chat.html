@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}BookHub AI | Your Reading Companion{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/chat.css' %}">{% endblock %}
+
+{% block content %}
+<section class="ai-page">
+    <div class="container">
+        <div class="ai-heading">
+            <span class="ai-eyebrow"><i class="bi bi-stars"></i> YOUR PERSONAL READING COMPANION</span>
+            <h1>Meet <span>BookHub AI</span></h1>
+            <p>Discover your next favorite book, explore new genres, and get recommendations tailored to your taste.</p>
+        </div>
+
+        <div class="ai-chat-wrapper">
+            <div class="ai-chat-header">
+                <div class="ai-chat-identity">
+                    <div class="ai-icon"><i class="bi bi-stars"></i></div>
+                    <div>
+                        <h5>BookHub Assistant</h5>
+                        <span><span class="status-dot"></span>Ready to help you</span>
+                    </div>
+                </div>
+                <span class="ai-badge">AI POWERED</span>
+            </div>
+
+            <div id="chat-box" class="ai-chat-messages">
+                <div class="ai-welcome">
+                    <div class="welcome-icon"><i class="bi bi-book-half"></i></div>
+                    <h4>Welcome to your reading journey!</h4>
+                    <p>I'm here to help you discover amazing books. What are you in the mood to read today?</p>
+                </div>
+                <p class="ai-message">Hello! I'm BookHub AI. How can I help you find your next book?</p>
+            </div>
+
+            <form id="chat-form" class="ai-chat-form">
+                <input type="text" id="message-input" placeholder="Ask me anything about books..." autocomplete="off" required>
+                <button type="submit"><i class="bi bi-send-fill"></i><span>Send</span></button>
+            </form>
+
+            <div class="ai-disclaimer">
+                <i class="bi bi-info-circle"></i> BookHub AI can make mistakes. Always explore books before choosing.
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/chat.js' %}"></script>{% endblock %}

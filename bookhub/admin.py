@@ -2,4 +2,4 @@ from django.contrib import admin
 from .models import *
 
 # Register your models here.
-admin.site.register([Category,ReadingListItem, Favorite,Book,Review])
+admin.site.register([ReadingListItem, Favorite,Book,Review])
